@@ -1,0 +1,30 @@
+{
+  "name": "Точка слома",
+  "short_name": "Точка",
+  "description": "Медитативный тренажёр скоростного чтения",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171e46",
+  "theme_color": "#0b0e14",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
