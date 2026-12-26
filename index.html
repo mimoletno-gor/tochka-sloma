@@ -62,9 +62,13 @@
   .hud b{color:var(--acc); font-size:18px; font-variant-numeric:tabular-nums}
   #wordBox{height:180px; display:flex; align-items:center; justify-content:center; position:relative;
     border:1px solid var(--line); border-radius:16px; background:var(--card); margin:18px 0; overflow:hidden; max-width:100%}
-  #word{font-size:44px; font-weight:600; letter-spacing:.5px; white-space:nowrap; position:relative; transform:translateX(0)}
-  #word .fix{color:var(--fix)}
-  #word.pop{animation:pop .12s ease}
+  
+  #wordBox{font-size:44px; font-weight:600; letter-spacing:.5px}
+  #wpre,#wpost{flex:1 1 0; min-width:0; overflow:hidden; white-space:nowrap}
+  #wpre{text-align:right}
+  #wpost{text-align:left}
+  #wfix{flex:0 0 auto; color:var(--fix); white-space:nowrap}
+  #wpre.pop,#wfix.pop,#wpost.pop{animation:pop .12s ease}
   @keyframes pop{from{opacity:.25} to{opacity:1}}
   #ramp{height:6px; border-radius:3px; background:var(--card2); overflow:hidden; margin:6px 2px}
   #rampFill{height:100%; width:0%; background:linear-gradient(90deg,#38bdf8,#a78bfa,#f43f5e); transition:width 1s linear}
@@ -105,7 +109,7 @@
     h1{font-size:24px}
     #app{padding:14px 12px 40px}
     .card{padding:14px; border-radius:14px}
-    #word{font-size:clamp(30px, 9vw, 44px)}
+    #wordBox{font-size:clamp(30px, 9vw, 44px)}
     #wordBox{height:150px}
     .btn, .btnbreak{font-size:16px; padding:13px}
     .readBtns button, .btnrow button{padding:13px 10px}
@@ -213,7 +217,7 @@
       </span>
     </div>
     <div id="ramp"><div id="rampFill"></div></div>
-    <div id="wordBox"><span id="word"></span></div>
+    <div id="wordBox"><span id="wpre"></span><span id="wfix"></span><span id="wpost"></span></div>
     <div class="readBtns">
       <button class="btn2" id="pauseBtn">Пауза</button>
       <button class="btnbreak" id="breakBtn">Сломался</button>
@@ -522,10 +526,10 @@ function beginReading(){
   $('#resumeNote').style.display = resumed ? '' : 'none';
   $('#loopNote').textContent = '';
   $('#pauseBtn').textContent = 'Пауза';
-  try{ M.intensity=1; M.start(); }catch(e){}
+  M.intensity=1; M.start();
   if(SET.mode==='relax'){ M.setTempo(SET.start); $('#ramp').style.display='none'; }
-  else { try{ M.setTempo(S.wpm); }catch(e){} $('#ramp').style.display='block'; }
-  show('scr-read'); showWord(); scheduleNext();
+  else { M.setTempo(S.wpm); $('#ramp').style.display='block'; }
+  show('scr-read'); showWord();
   if(SET.mode!=='relax') startRamp();
 }
 
@@ -539,23 +543,23 @@ function updateHud(){
 }
 
 function showWord(){
-  const w = S.words[S.i];
-  const el = $('#word'), box = $('#wordBox');
-  const fi = orp(w.length);
-  el.innerHTML = esc(w.slice(0,fi))+'<span class="fix">'+esc(w[fi]||'')+'</span>'+esc(w.slice(fi+1));
-  /* вписываем слово в экран: сначала уменьшаем шрифт длинных слов */
-  el.style.fontSize = '';
-  let size = parseFloat(getComputedStyle(el).fontSize);
-  const maxW = box.clientWidth - 24;
-  let guard = 0;
-  while(el.offsetWidth > maxW && size>16 && guard<40){ size-=2; el.style.fontSize=size+'px'; guard++; }
-  /* держим букву фиксации ровно в центре: сдвигаем на её расстояние от начала слова */
-  const fix = el.querySelector('.fix');
-  let off = el.offsetWidth/2 - (fix.offsetLeft + fix.offsetWidth/2);
-  const maxOff = Math.max(0, (el.offsetWidth - maxW)/2);
-  off = Math.min(maxOff, Math.max(-maxOff, off));
-  el.style.transform = 'translateX('+off.toFixed(1)+'px)';
-  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  try{
+    const w = S.words[S.i];
+    const fi = Math.min(orp(w.length), w.length-1);
+    const pre = $('#wpre'), fix = $('#wfix'), post = $('#wpost'), box = $('#wordBox');
+    pre.textContent = w.slice(0,fi);
+    fix.textContent = w[fi]||'';
+    post.textContent = w.slice(fi+1);
+    box.style.fontSize = '';
+    const fixW = fix.getBoundingClientRect().width;
+    const avail = Math.max(10, (box.clientWidth - fixW)/2 - 6);
+    const need = Math.max(pre.scrollWidth, post.scrollWidth);
+    if(need > avail){
+      const base = parseFloat(getComputedStyle(box).fontSize);
+      box.style.fontSize = Math.max(16, base*avail/need).toFixed(1)+'px';
+    }
+    [pre,fix,post].forEach(p=>{ p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); });
+  }catch(e){}
   updateHud();
 }
 
